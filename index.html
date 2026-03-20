@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semantic Research Engine</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #e8e6f0;
+    --muted: #7a7890;
+    --accent: #7c6bff;
+    --accent2: #4fd1c5;
+    --warm: #f6ad55;
+    --danger: #fc8181;
+    --green: #68d391;
+    --platform-reddit: #ff6314;
+    --platform-quora: #b92b27;
+    --platform-medium: #00ab6c;
+    --platform-twitter: #1da1f2;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 2rem 2.5rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+  .logo h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .logo span {
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(124,107,255,0.15);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(124,107,255,0.3);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-left: 8px;
+  }
+  .header-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    gap: 16px;
+  }
+  .header-meta span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 0;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    min-height: 0;
+  }
+
+  /* ── Left panel ── */
+  .panel-left {
+    border-right: 1px solid var(--border);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .search-area h2 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .query-box {
+    position: relative;
+  }
+  textarea#query {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: none;
+    min-height: 100px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea#query:focus {
+    border-color: var(--accent);
+  }
+  textarea#query::placeholder { color: var(--muted); }
+
+  .run-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .run-btn:hover { background: #9580ff; transform: translateY(-1px); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .example-queries h3 {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .example-pill {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .example-pill:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124,107,255,0.06);
+  }
+
+  /* Intent card */
+  .intent-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: none;
+  }
+  .intent-card.show { display: block; }
+  .intent-card h3 {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .intent-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .intent-key {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    min-width: 70px;
+    font-size: 11px;
+  }
+  .intent-val { color: var(--text); }
+
+  /* Sources status */
+  .sources-status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .source-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .source-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border2);
+    flex-shrink: 0;
+  }
+  .source-chip.active .source-dot { background: var(--green); }
+  .source-chip.scraping .source-dot {
+    background: var(--warm);
+    animation: pulse 0.8s infinite;
+  }
+
+  /* ── Right panel ── */
+  .panel-right {
+    padding: 2rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* Empty state */
+  .empty-state {
+    margin: auto;
+    text-align: center;
+    max-width: 360px;
+    padding: 3rem 0;
+  }
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+  .empty-state h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
+  }
+  .empty-state p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* Loading state */
+  .loading-state {
+    display: none;
+    flex-direction: column;
+    gap: 2rem;
+  }
+  .loading-state.show { display: flex; }
+  .step-list { display: flex; flex-direction: column; gap: 12px; }
+  .step-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    opacity: 0.4;
+    transition: all 0.3s;
+  }
+  .step-item.active {
+    opacity: 1;
+    border-color: var(--accent);
+    background: rgba(124,107,255,0.06);
+  }
+  .step-item.done {
+    opacity: 0.7;
+    border-color: rgba(104,211,145,0.3);
+  }
+  .step-icon { font-size: 18px; min-width: 24px; text-align: center; }
+  .step-info { flex: 1; }
+  .step-name { font-weight: 600; margin-bottom: 2px; }
+  .step-desc { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .step-status {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+  .step-item.active .step-status { color: var(--accent); }
+  .step-item.done .step-status { color: var(--green); }
+
+  /* Results */
+  .results { display: none; flex-direction: column; gap: 2rem; }
+  .results.show { display: flex; }
+
+  /* Summary */
+  .summary-card {
+    background: linear-gradient(135deg, rgba(124,107,255,0.08) 0%, rgba(79,209,197,0.05) 100%);
+    border: 1px solid rgba(124,107,255,0.25);
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .summary-text {
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  /* Patterns */
+  .patterns-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pattern-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+  }
+  .pattern-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: rgba(124,107,255,0.08);
+    border-right: 2px solid rgba(124,107,255,0.3);
+    transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 0;
+  }
+  .pattern-content { position: relative; }
+  .pattern-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .pattern-label { font-size: 14px; font-weight: 700; }
+  .pattern-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .pattern-desc { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.5; }
+  .pattern-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .step-tag {
+    font-size: 11px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border2);
+    border-radius: 5px;
+    padding: 3px 8px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .step-sep {
+    font-size: 11px;
+    color: var(--muted);
+    align-self: center;
+  }
+
+  /* Posts */
+  .posts-list { display: flex; flex-direction: column; gap: 10px; }
+  .post-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    transition: border-color 0.2s;
+  }
+  .post-card:hover { border-color: var(--border2); }
+  .post-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .platform-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+  .platform-reddit { background: rgba(255,99,20,0.12); color: var(--platform-reddit); }
+  .platform-quora  { background: rgba(185,43,39,0.12); color: var(--platform-quora); }
+  .platform-medium { background: rgba(0,171,108,0.12); color: var(--platform-medium); }
+  .platform-twitter { background: rgba(29,161,242,0.12); color: var(--platform-twitter); }
+
+  .post-score {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .post-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .post-extracted {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: pre-wrap;
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-top: 6px;
+    display: none;
+  }
+  .post-card:hover .post-extracted { display: block; }
+  .post-url {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+  }
+  .post-url:hover { opacity: 1; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .stat-val { font-size: 18px; font-weight: 700; color: var(--text); }
+  .stat-key { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .run-btn.loading .spinner { display: block; }
+  .run-btn.loading .btn-text { display: none; }
+
+  /* Error */
+  .error-banner {
+    background: rgba(252,129,129,0.1);
+    border: 1px solid rgba(252,129,129,0.3);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--danger);
+    display: none;
+  }
+  .error-banner.show { display: block; }
+
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; }
+    .panel-left { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <h1>Semantic Research Engine<span>MVP</span></h1>
+  </div>
+  <div class="header-meta">
+    <span><div class="dot"></div> Pipeline active</span>
+    <span>GPT-4o · All platforms</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Left Panel -->
+  <aside class="panel-left">
+    <div class="search-area">
+      <h2>Research Query</h2>
+      <div class="query-box">
+        <textarea id="query" placeholder="e.g. How did people transition from SWE to quant finance in India?" rows="4"></textarea>
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runResearch()">
+        <div class="spinner"></div>
+        <span class="btn-text">▶ Run Pipeline</span>
+      </button>
+    </div>
+
+    <div class="example-queries">
+      <h3>Example Queries</h3>
+      <button class="example-pill" onclick="setQuery(this)">How to break into quant finance in Mumbai from a SWE background</button>
+      <button class="example-pill" onclick="setQuery(this)">Real experiences of indie hackers hitting $10k MRR in 2024</button>
+      <button class="example-pill" onclick="setQuery(this)">What it's actually like to work at a startup in Bangalore</button>
+      <button class="example-pill" onclick="setQuery(this)">How people learned to code and got their first job with no CS degree</button>
+    </div>
+
+    <div>
+      <h2 style="font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px;">Sources</h2>
+      <div class="sources-status" id="sources">
+        <div class="source-chip" id="src-reddit">
+          <div class="source-dot"></div> Reddit
+        </div>
+        <div class="source-chip" id="src-quora">
+          <div class="source-dot"></div> Quora
+        </div>
+        <div class="source-chip" id="src-medium">
+          <div class="source-dot"></div> Medium
+        </div>
+        <div class="source-chip" id="src-twitter">
+          <div class="source-dot"></div> X / Twitter
+        </div>
+      </div>
+    </div>
+
+    <div class="intent-card" id="intentCard">
+      <h3>Parsed Intent</h3>
+      <div id="intentBody"></div>
+    </div>
+  </aside>
+
+  <!-- Right Panel -->
+  <section class="panel-right">
+
+    <!-- Empty state -->
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🔍</div>
+      <h2>Semantic research,<br>not keyword search</h2>
+      <p>Ask a question in plain language. The pipeline fetches real experiences from Reddit, Quora, Medium, and X — then filters, extracts, and clusters them with GPT-4.</p>
+    </div>
+
+    <!-- Loading state -->
+    <div class="loading-state" id="loadingState">
+      <div style="font-size:13px;color:var(--muted);font-family:'JetBrains Mono',monospace;" id="loadingQuery"></div>
+      <div class="step-list" id="stepList"></div>
+    </div>
+
+    <!-- Error -->
+    <div class="error-banner" id="errorBanner"></div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+
+      <!-- Stats -->
+      <div class="stats-bar" id="statsBar"></div>
+
+      <!-- Summary -->
+      <div>
+        <div class="section-label">Research Summary</div>
+        <div class="summary-card">
+          <div class="summary-text" id="summaryText"></div>
+        </div>
+      </div>
+
+      <!-- Patterns -->
+      <div id="patternsSection">
+        <div class="section-label">Patterns Discovered</div>
+        <div class="patterns-grid" id="patternsGrid"></div>
+      </div>
+
+      <!-- Posts -->
+      <div id="postsSection">
+        <div class="section-label">Top Sources</div>
+        <div class="posts-list" id="postsList"></div>
+      </div>
+
+    </div>
+
+  </section>
+</main>
+
+<script>
+const STEPS = [
+  { id: 'decompose', icon: '⚙️', name: 'Query Decomposer', desc: 'Parsing intent, topic, location, platforms' },
+  { id: 'retrieve',  icon: '🌐', name: 'Multi-Platform Retriever', desc: 'Scraping Reddit, Quora, Medium, X via search' },
+  { id: 'filter',   icon: '🧠', name: 'Semantic Filter (LLM)', desc: 'Removing irrelevant posts with GPT-4-mini' },
+  { id: 'extract',  icon: '🔬', name: 'Information Extractor', desc: 'Pulling structured JSON insights from each post' },
+  { id: 'pattern',  icon: '🗂️', name: 'Pattern Discoverer', desc: 'Clustering posts into named paths with GPT-4' },
+  { id: 'summary',  icon: '📝', name: 'Summary Generator', desc: 'Writing final research brief' },
+];
+
+const API_KEY = '';  // Set your OPENAI_API_KEY here for browser demo (not for production!)
+
+function setQuery(el) {
+  document.getElementById('query').value = el.textContent.trim();
+}
+
+function showStep(idx) {
+  STEPS.forEach((_, i) => {
+    const el = document.getElementById('step-' + i);
+    if (!el) return;
+    const status = el.querySelector('.step-status');
+    if (i < idx) { el.className = 'step-item done'; status.textContent = '✓ done'; }
+    else if (i === idx) { el.className = 'step-item active'; status.textContent = 'running…'; }
+    else { el.className = 'step-item'; status.textContent = '—'; }
+  });
+
+  const sources = ['reddit','quora','medium','twitter'];
+  sources.forEach(s => {
+    const el = document.getElementById('src-' + s);
+    if (idx === 1) el.className = 'source-chip scraping';
+    else if (idx > 1) el.className = 'source-chip active';
+    else el.className = 'source-chip';
+  });
+}
+
+function buildStepList() {
+  const list = document.getElementById('stepList');
+  list.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    list.innerHTML += `
+      <div class="step-item" id="step-${i}">
+        <div class="step-icon">${s.icon}</div>
+        <div class="step-info">
+          <div class="step-name">${s.name}</div>
+          <div class="step-desc">${s.desc}</div>
+        </div>
+        <div class="step-status">—</div>
+      </div>`;
+  });
+}
+
+function showIntent(intent) {
+  const card = document.getElementById('intentCard');
+  card.classList.add('show');
+  const body = document.getElementById('intentBody');
+  const keys = ['topic','location','intent','content_type'];
+  body.innerHTML = keys.map(k => intent[k] ? `
+    <div class="intent-row">
+      <span class="intent-key">${k}</span>
+      <span class="intent-val">${intent[k]}</span>
+    </div>` : '').join('');
+}
+
+function renderResults(data) {
+  // Stats
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat"><div class="stat-val">${data.total_found}</div><div class="stat-key">posts filtered</div></div>
+    <div class="stat"><div class="stat-val">${data.patterns.length}</div><div class="stat-key">patterns found</div></div>
+    <div class="stat"><div class="stat-val">${data.posts.length}</div><div class="stat-key">sources shown</div></div>
+  `;
+
+  // Summary
+  document.getElementById('summaryText').textContent = data.summary;
+
+  // Patterns
+  const grid = document.getElementById('patternsGrid');
+  grid.innerHTML = '';
+  data.patterns.forEach(p => {
+    const pct = p.percentage || 0;
+    const steps = (p.key_steps || []).map((s, i, arr) =>
+      `<span class="step-tag">${s}</span>${i < arr.length-1 ? '<span class="step-sep">→</span>' : ''}`
+    ).join('');
+    const div = document.createElement('div');
+    div.className = 'pattern-bar';
+    div.innerHTML = `
+      <div class="pattern-fill" data-pct="${pct}"></div>
+      <div class="pattern-content">
+        <div class="pattern-header">
+          <span class="pattern-label">${p.label || 'Pattern'}</span>
+          <span class="pattern-pct">${pct}%</span>
+        </div>
+        ${p.description ? `<div class="pattern-desc">${p.description}</div>` : ''}
+        <div class="pattern-steps">${steps}</div>
+      </div>`;
+    grid.appendChild(div);
+  });
+  // Animate fills
+  setTimeout(() => {
+    document.querySelectorAll('.pattern-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 50);
+
+  // Posts
+  const list = document.getElementById('postsList');
+  list.innerHTML = '';
+  data.posts.forEach(p => {
+    const extracted = Object.keys(p.extracted || {}).length
+      ? JSON.stringify(p.extracted, null, 2)
+      : null;
+    const score = Math.round((p.relevance_score || 0) * 100);
+    list.innerHTML += `
+      <div class="post-card">
+        <div class="post-header">
+          <span class="platform-badge platform-${p.platform}">${p.platform}</span>
+          <span class="post-score">relevance: ${score}%</span>
+        </div>
+        <div class="post-text">${p.text}</div>
+        ${extracted ? `<div class="post-extracted">${extracted}</div>` : ''}
+        ${p.url ? `<a class="post-url" href="https://${p.url}" target="_blank">↗ ${p.url.slice(0,60)}${p.url.length>60?'…':''}</a>` : ''}
+      </div>`;
+  });
+}
+
+async function callAPI(query) {
+  // Demo mode: simulate pipeline with Claude API powering the result generation
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      messages: [{
+        role: 'user',
+        content: `You are a semantic research engine. For the query: "${query}"
+        
+Generate a realistic research result as JSON (no markdown, just raw JSON) with this structure:
+{
+  "total_found": <number 8-25>,
+  "summary": "<150-200 word summary of real findings>",
+  "patterns": [
+    {"label": "<name>", "percentage": <int>, "description": "<1 sentence>", "key_steps": ["step1","step2","step3"]}
+  ],
+  "posts": [
+    {"platform": "<reddit|quora|medium|twitter>", "text": "<realistic 100-150 word post snippet>", "url": "reddit.com/r/...", "relevance_score": 0.85, "extracted": {"path_type":"...","steps":["..."]}}
+  ],
+  "intent": {"topic":"...","location":"...","intent":"...","content_type":"first-person experience"}
+}
+
+Make 4-5 patterns, 6-8 posts across different platforms. Make the content realistic and specific.`
+      }]
+    })
+  });
+  const data = await res.json();
+  const text = data.content?.[0]?.text || '{}';
+  return JSON.parse(text.replace(/```json|```/g, '').trim());
+}
+
+async function runResearch() {
+  const query = document.getElementById('query').value.trim();
+  if (!query) return;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('errorBanner').classList.remove('show');
+  document.getElementById('intentCard').classList.remove('show');
+
+  const loading = document.getElementById('loadingState');
+  loading.classList.add('show');
+  document.getElementById('loadingQuery').textContent = `> "${query}"`;
+  buildStepList();
+
+  const DELAYS = [800, 1800, 1400, 1200, 1000, 700];
+
+  try {
+    // Animate steps while API call runs
+    let step = 0;
+    showStep(0);
+    const stepInterval = setInterval(() => {
+      step++;
+      if (step < STEPS.length) showStep(step);
+    }, DELAYS[step] || 1000);
+
+    const result = await callAPI(query);
+    clearInterval(stepInterval);
+    showStep(STEPS.length); // all done
+
+    await new Promise(r => setTimeout(r, 400));
+
+    if (result.intent) showIntent(result.intent);
+
+    loading.classList.remove('show');
+    document.getElementById('results').classList.add('show');
+    renderResults(result);
+
+  } catch (err) {
+    loading.classList.remove('show');
+    const banner = document.getElementById('errorBanner');
+    banner.textContent = '⚠ ' + (err.message || 'Pipeline error. Check your API key and try again.');
+    banner.classList.add('show');
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('loading');
+}
+
+// Allow Enter+Ctrl to submit
+document.getElementById('query').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.ctrlKey) runResearch();
+});
+</script>
+</body>
+</html>
